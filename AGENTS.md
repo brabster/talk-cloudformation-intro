@@ -9,6 +9,7 @@
 # Deck
 
 - `index.html` is the editable, dependency-free HTML5 deck. Open it directly in a browser; no install, build, or server is required. Keep runtime assets local.
+- GitHub Pages must use **GitHub Actions** as its source. The Pages workflow publishes the deck and local assets on pushes to `master`; after changing the source, run the workflow manually on `master` if needed.
 - Read `.agent-system/agent-knowledge/wiki/steering/html-native-decks.md` for deck work.
 - Preserve the original talk's order, examples, links, and attribution. The Markdown in `slides/` is retained as historical source, not loaded at runtime. Historical AWS claims and screenshots are not current documentation; label factual updates explicitly.
 - Use one named `section.slide` with a stable ID per slide. Notes are self-guided paragraphs in `.captions`, revealed manually as `.fragment` elements.
