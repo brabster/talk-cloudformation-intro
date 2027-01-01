@@ -1,5 +1,131 @@
-/* custom styles can go here */
+:root {
+  color-scheme: light;
+  font-family: system-ui, sans-serif;
+  color: #17283b;
+  background: #17283b;
+}
 
-#chapter-foo p {
-	text-transform: uppercase;
+* { box-sizing: border-box; }
+body { margin: 0; }
+a { color: #005a9c; }
+:focus-visible { outline: 3px solid #c65b00; outline-offset: 3px; }
+
+.slides { height: 100vh; height: 100dvh; overflow-y: auto; }
+.slide {
+  min-height: 100%;
+  padding: 1rem 1rem 4rem;
+  display: grid;
+  place-items: center;
+}
+.frame {
+  width: min(100%, calc((100vh - 5rem) * 16 / 9));
+  width: min(100%, calc((100dvh - 5rem) * 16 / 9));
+  aspect-ratio: 16 / 9;
+  background: #fff;
+  border-radius: .4rem;
+  container-type: inline-size;
+  overflow: auto;
+}
+.content {
+  min-height: 100%;
+  padding: 3cqw 4cqw;
+  font-size: max(1rem, 2cqw);
+  line-height: 1.4;
+  display: flex;
+  flex-direction: column;
+  gap: 1cqw;
+}
+h1, h2, h3, p, ul, pre, figure { margin: 0; }
+h1, h2 { font-size: 3.5cqw; font-size: max(1.5rem, 3.5cqw); line-height: 1.2; }
+h3 { font-size: max(1.1rem, 2.5cqw); }
+ul { padding-left: 1.4em; }
+li + li { margin-top: .3em; }
+pre {
+  background: #edf2f6;
+  padding: 1cqw;
+  overflow: auto;
+  flex-shrink: 0;
+  font-size: max(.85rem, 1.5cqw);
+  line-height: 1.3;
+}
+code { font-family: ui-monospace, monospace; }
+p, li, a, h1, h2, h3, figcaption, caption { overflow-wrap: anywhere; }
+img {
+  display: block;
+  max-width: 100%;
+  max-height: 32cqw;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  align-self: center;
+}
+figure img { margin: auto; }
+#hello img { max-height: 24cqw; }
+figcaption { text-align: center; font-size: .85em; }
+.columns { display: flex; gap: 2cqw; justify-content: center; }
+.columns > * { min-width: 0; flex: 1; }
+.columns img { max-height: 28cqw; }
+table { border-collapse: collapse; width: 100%; table-layout: fixed; }
+th, td { padding: .4em; border: 1px solid #b9c8d6; text-align: center; overflow-wrap: anywhere; }
+th { background: #edf2f6; }
+.historical { font-size: max(.85rem, 1.4cqw); border-left: .3em solid #c65b00; padding-left: .8em; }
+.captions {
+  margin-top: auto;
+  padding-top: 1cqw;
+  border-top: 1px solid #b9c8d6;
+  font-size: max(.9rem, 1.6cqw);
+}
+.captions p + p { margin-top: .5em; }
+.js .fragment { visibility: hidden; opacity: 0; transition: opacity .15s; }
+.js .fragment.revealed { visibility: visible; opacity: 1; }
+.js .captions { display: grid; }
+.js .captions .fragment { grid-area: 1 / 1; margin: 0; }
+.js .captions .fragment.revealed:not(.current) { visibility: hidden; opacity: 0; }
+.navigation {
+  position: fixed;
+  bottom: .5rem;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  max-width: calc(100% - 1rem);
+  gap: .5rem;
+  padding: .5rem;
+  border-radius: .4rem;
+  background: #fff;
+  box-shadow: 0 0 .5rem #0005;
+  white-space: nowrap;
+}
+[hidden] { display: none !important; }
+button { font: inherit; padding: .4rem .7rem; cursor: pointer; }
+button:disabled { cursor: default; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; }
+}
+
+@media print {
+  @page { size: landscape; margin: 12mm; }
+  :root { background: #fff; }
+  .slides { height: auto; overflow: visible; }
+  .slide { display: block; min-height: 0; padding: 0; break-after: page; }
+  .slide:last-child { break-after: auto; }
+  .frame { width: 100%; aspect-ratio: auto; overflow: visible; container-type: normal; }
+  .content { display: block; padding: 0; font-size: 12pt; }
+  .content > * + * { margin-top: 8pt; }
+  h1, h2 { font-size: 24pt; }
+  h3 { font-size: 18pt; }
+  pre { font-size: 10pt; white-space: pre-wrap; overflow-wrap: anywhere; overflow: visible; }
+  img, .columns img { max-height: 100mm; }
+  .historical, .captions { font-size: 10pt; }
+  .js .captions { display: block; }
+  .js .fragment, .js .captions .fragment.revealed:not(.current) {
+    visibility: visible;
+    opacity: 1;
+    transition: none;
+  }
+  .js .captions .fragment + .fragment { margin-top: 6pt; }
+  .navigation { display: none; }
 }
