@@ -42,6 +42,8 @@
     slides[active].scrollIntoView({ block: "start", behavior: "instant" });
     slides[active].querySelector(".frame").scrollTop = 0;
     sync();
+    const caption = slides[active].querySelector(".captions .current");
+    if (caption) caption.scrollIntoView({ block: "nearest", behavior: "instant" });
   }
 
   function advance(direction) {
