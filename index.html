@@ -1,0 +1,791 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Infrastructure as Code with AWS CloudFormation</title>
+  <link rel="stylesheet" href="css/custom.css">
+  <script src="js/custom.js" defer></script>
+</head>
+<body>
+  <main class="slides" aria-label="Infrastructure as Code with AWS CloudFormation">
+    <section class="slide" id="hello" aria-labelledby="hello-title">
+      <div class="frame"><div class="content">
+        <h1 id="hello-title">Infrastructure as Code</h1>
+        <img src="images/Crane_boom_and_Altocumulus.JPG" alt="Crane boom beneath altocumulus clouds" title="By Swandau (Own work) [CC BY-SA 3.0 (http://creativecommons.org/licenses/by-sa/3.0)], via Wikimedia Commons">
+        <h2>with AWS CloudFormation</h2>
+        <p class="historical">Historical talk, circa 2017. AWS features, screenshots, comparisons and workplace examples reflect that time, not current documentation.</p>
+        <p>Use Next or the arrow keys to reveal explanations and move through the deck. Scroll to browse; print to read everything. No network or build is needed. External links require a connection.</p>
+      </div></div>
+    </section>
+    <section class="slide" id="why" aria-labelledby="why-title">
+      <div class="frame"><div class="content">
+        <h2 id="why-title">Why?</h2>
+        <p>Why do <em>you</em> need something like CloudFormation?</p>
+        <div class="captions">
+          <p class="fragment">With cloud services, it is easy to create lots of infrastructure.</p>
+          <p class="fragment">At the time of the talk, SBG Intl Data had at least 300 resources in an environment. They needed correct, secure creation in the right order, graceful provisioning errors and cleanup when an environment was deleted.</p>
+        </div>
+      </div></div>
+    </section>
+    <section class="slide" id="more-infra" aria-labelledby="more-infra-title">
+      <div class="frame"><div class="content">
+        <h2 id="more-infra-title">Why else do you need CloudFormation?</h2>
+        <ul><li>Microservices are the new hotness</li><li>Smaller services</li><li>More, smaller infrastructure</li><li>PaaS</li></ul>
+      </div></div>
+    </section>
+    <section class="slide" id="repeatability" aria-labelledby="repeatability-title">
+      <div class="frame"><div class="content">
+        <h2 id="repeatability-title">Repeatability</h2>
+        <ul><li>Consistency between dev, test, production</li><li>Multi-region</li><li>Reuse your work</li></ul>
+      </div></div>
+    </section>
+    <section class="slide" id="compliance" aria-labelledby="compliance-title">
+      <div class="frame"><div class="content">
+        <h2 id="compliance-title">Compliance</h2>
+        <ul><li>Audit your changes</li><li>Apply security right everywhere</li></ul>
+      </div></div>
+    </section>
+    <section class="slide" id="automation-hard" aria-labelledby="automation-hard-title">
+      <div class="frame"><div class="content"><h2 id="automation-hard-title">Automation is hard!</h2></div></div>
+    </section>
+    <section class="slide" id="declarative-imperative" aria-labelledby="declarative-imperative-title">
+      <div class="frame"><div class="content">
+        <h2 id="declarative-imperative-title">Declarative vs. Imperative</h2>
+        <p>(or why not just script it?)</p>
+        <ul><li>cross-references and ordering</li><li>execution plans</li><li>error handling</li><li>modularity</li><li>less cognitive load</li></ul>
+        <div class="captions">
+          <p class="fragment">Declarative tooling can handle dependency ordering and validation; circular dependencies still need attention.</p>
+          <p class="fragment">The same style appears in Puppet, Terraform, Azure ARM templates, OpenStack Heat templates and Google Cloud templates.</p>
+        </div>
+      </div></div>
+    </section>
+    <section class="slide" id="templates" aria-labelledby="templates-title">
+      <div class="frame"><div class="content"><h2 id="templates-title">CloudFormation Templates</h2></div></div>
+    </section>
+    <section class="slide" id="template-anatomy" aria-labelledby="template-anatomy-title">
+      <div class="frame"><div class="content">
+        <h2 id="template-anatomy-title">CloudFormation Templates</h2>
+        <p>Basic Structure (YAML)</p>
+        <pre><code class="language-yaml">AWSTemplateFormatVersion: "2010-09-09"
+
+Description:
+
+Parameters:
+
+Resources:
+
+Outputs:</code></pre>
+        <div class="captions">
+          <p class="fragment">Mappings and Metadata are also available for specific problems.</p>
+          <p class="fragment">Templates were originally JSON documents. YAML support arrived the year before this talk and made demonstrations more readable.</p>
+        </div>
+      </div></div>
+    </section>
+    <section class="slide" id="simple-template" aria-labelledby="simple-template-title">
+      <div class="frame"><div class="content">
+        <h2 id="simple-template-title">The Simplest Template?</h2>
+        <p>This may be the simplest template that produces useful infrastructure!</p>
+        <pre><code class="language-yaml">AWSTemplateFormatVersion: "2010-09-09"
+
+Description: &gt;
+  Simplest CloudFormation Template - An S3 Bucket
+
+Resources:
+  MyS3Bucket:
+    Type: AWS::S3::Bucket</code></pre>
+        <div class="captions"><p class="fragment">The bucket name is not specified: CloudFormation generates a suitable name. Avoiding custom names is useful; we will return to why later.</p></div>
+      </div></div>
+    </section>
+    <section class="slide" id="first-stack-choose" aria-labelledby="first-stack-choose-title">
+      <div class="frame"><div class="content">
+        <h2 id="first-stack-choose-title">Provision with the AWS Console</h2>
+        <p>Save the <a href="examples/01-parameterless-s3-bucket.yaml">template file</a> locally, then create a stack with it on CloudFormation</p>
+        <img src="images/parameterless-bucket/choose-file.png" alt="Upload a local template file">
+      </div></div>
+    </section>
+    <section class="slide" id="first-stack-name" aria-labelledby="first-stack-name-title">
+      <div class="frame"><div class="content">
+        <h2 id="first-stack-name-title">Provision with the AWS Console</h2>
+        <p>Give the stack to be created from this template a name.</p>
+        <img src="images/parameterless-bucket/name-stack.png" alt="Name the stack">
+      </div></div>
+    </section>
+    <section class="slide" id="first-stack-review" aria-labelledby="first-stack-review-title">
+      <div class="frame"><div class="content">
+        <h2 id="first-stack-review-title">Provision with the AWS Console</h2>
+        <p>Review settings and create the stack.</p>
+        <img src="images/parameterless-bucket/review.png" alt="Review settings">
+        <div class="captions"><p class="fragment">The local file is uploaded to S3 and its location is shown here. The console also offers an estimate of the stack's cost.</p></div>
+      </div></div>
+    </section>
+    <section class="slide" id="first-stack-started" aria-labelledby="first-stack-started-title">
+      <div class="frame"><div class="content">
+        <h2 id="first-stack-started-title">Provision with the AWS Console</h2>
+        <p>CloudFormation reports stack is being created. Note the stack description.</p>
+        <img src="images/parameterless-bucket/stack-create-started.png" alt="Stack creating">
+        <div class="captions"><p class="fragment">The stack description is useful when you have lots of stacks.</p></div>
+      </div></div>
+    </section>
+    <section class="slide" id="first-bucket-creating" aria-labelledby="first-bucket-creating-title">
+      <div class="frame"><div class="content">
+        <h2 id="first-bucket-creating-title">Provision with the AWS Console</h2>
+        <p>The S3 bucket is being created</p>
+        <img src="images/parameterless-bucket/bucket-create-started.png" alt="S3 bucket creating">
+      </div></div>
+    </section>
+    <section class="slide" id="first-stack-created" aria-labelledby="first-stack-created-title">
+      <div class="frame"><div class="content">
+        <h2 id="first-stack-created-title">Provision with the AWS Console</h2>
+        <p>The stack is created and an S3 bucket with a generated name exists.</p>
+        <img src="images/parameterless-bucket/stack-created.png" alt="Stack created">
+        <div class="captions"><p class="fragment">The Resources tab shows the generated bucket name.</p></div>
+      </div></div>
+    </section>
+    <section class="slide" id="tagged-bucket" aria-labelledby="tagged-bucket-title">
+      <div class="frame"><div class="content">
+        <h2 id="tagged-bucket-title">Parameters, Refs, and Stack Updates</h2>
+        <p>Let's tag the bucket with a purpose. We'll use a parameter to specify the value.</p>
+        <pre><code class="language-yaml">Parameters:
+  Purpose: &lt;---------------------- add a parameter "Purpose"
+    Type: String
+
+Resources:
+  MyS3Bucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      Tags:
+        - Key: StackPurpose
+          Value: !Ref Purpose &lt;--- ref the parameter
+</code></pre>
+        <div class="captions">
+          <p class="fragment">From here, AWSTemplateFormatVersion and Description are omitted for presentation but are set in the actual templates.</p>
+          <p class="fragment">Parameters defines Purpose, which must be supplied when creating or updating the stack.</p>
+          <p class="fragment">Resources assigns the parameter's value to the StackPurpose tag. The arrows are annotations, not executable YAML.</p>
+        </div>
+      </div></div>
+    </section>
+    <section class="slide" id="parameter-constraints" aria-labelledby="parameter-constraints-title">
+      <div class="frame"><div class="content">
+        <h2 id="parameter-constraints-title">Parameters, Refs, and Stack Updates</h2>
+        <p>Parameters may be constrained, helping to catch invalid data earlier.</p>
+        <pre><code class="language-yaml">Parameters:
+  Purpose:
+    Type: String
+    Description: What is this stack for? &lt;----- describe it!
+    Default: MakingMoney &lt;-------------- set a default value
+    AllowedValues: &lt;--------------- constrain allowed values
+      - MakingMoney
+      - Demo
+
+Resources:
+  MyS3Bucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      Tags:
+        - Key: StackPurpose
+          Value: !Ref Purpose</code></pre>
+        <div class="captions">
+          <p class="fragment">Constraints alter the console's parameter entry behaviour. Values must satisfy all constraints or creation or update will abort.</p>
+          <p class="fragment">Default is used if the parameter is not explicitly set. Use the <a href="examples/02-s3-bucket-with-param-tag.yaml">unannotated example</a> when deploying.</p>
+        </div>
+      </div></div>
+    </section>
+    <section class="slide" id="update-option" aria-labelledby="update-option-title">
+      <div class="frame"><div class="content">
+        <h2 id="update-option-title">Update Stack</h2>
+        <p>Select the existing stack and choose "Update Stack"</p>
+        <img src="images/param-tag-bucket/option-update-stack.png" alt="Update a stack">
+      </div></div>
+    </section>
+    <section class="slide" id="update-template" aria-labelledby="update-template-title">
+      <div class="frame"><div class="content">
+        <h2 id="update-template-title">Update Stack</h2>
+        <p>Select new template to update stack</p>
+        <img src="images/param-tag-bucket/choose-new-template.png" alt="Select updated template">
+        <div class="captions"><p class="fragment">You can also update parameters without updating the template.</p></div>
+      </div></div>
+    </section>
+    <section class="slide" id="update-parameters" aria-labelledby="update-parameters-title">
+      <div class="frame"><div class="content">
+        <h2 id="update-parameters-title">Update Stack</h2>
+        <p>Set the new parameter value</p>
+        <img src="images/param-tag-bucket/new-parameters.png" alt="Set new parameter">
+        <div class="captions"><p class="fragment">Parameter-only updates do not require a new template.</p></div>
+      </div></div>
+    </section>
+    <section class="slide" id="update-review" aria-labelledby="update-review-title">
+      <div class="frame"><div class="content">
+        <h2 id="update-review-title">Update Stack</h2>
+        <p>Review the "Change Set" specified by your update</p>
+        <img src="images/param-tag-bucket/review-change-set.png" alt="Review change set">
+        <div class="captions">
+          <p class="fragment">Change sets were introduced in mid-2016.</p>
+          <p class="fragment">At the time of the talk, change sets stopped at nested stacks. We will examine that limitation later.</p>
+        </div>
+      </div></div>
+    </section>
+    <section class="slide" id="update-started" aria-labelledby="update-started-title">
+      <div class="frame"><div class="content">
+        <h2 id="update-started-title">Update Stack</h2>
+        <p>CloudFormation begins updating the stack</p>
+        <img src="images/param-tag-bucket/stack-update-start.png" alt="Update begins">
+      </div></div>
+    </section>
+    <section class="slide" id="update-complete" aria-labelledby="update-complete-title">
+      <div class="frame"><div class="content">
+        <h2 id="update-complete-title">Update Stack</h2>
+        <p>Update is complete... review S3 bucket tags</p>
+        <img src="images/param-tag-bucket/s3-bucket-with-tag.png" alt="S3 bucket has new tags">
+        <div class="captions"><p class="fragment">The other tags are CloudFormation-related metadata. Many managed resources have visible tags like these.</p></div>
+      </div></div>
+    </section>
+    <section class="slide" id="delete-preparation" aria-labelledby="delete-preparation-title">
+      <div class="frame"><div class="content">
+        <h2 id="delete-preparation-title">Stack Deletion</h2>
+        <p>Before deleting the stack, put something in the S3 bucket.</p>
+        <img src="images/delete-stack/upload-file-to-s3.png" alt="Object uploaded to S3">
+        <div class="captions"><p class="fragment">Use the upload button to add an object.</p></div>
+      </div></div>
+    </section>
+    <section class="slide" id="delete-attempt" aria-labelledby="delete-attempt-title">
+      <div class="frame"><div class="content">
+        <h2 id="delete-attempt-title">Stack Deletion</h2>
+        <p>In CloudFormation, select the stack and choose Delete Stack</p>
+        <img src="images/delete-stack/first-delete-stack.png" alt="Delete Stack attempt">
+      </div></div>
+    </section>
+    <section class="slide" id="delete-failed" aria-labelledby="delete-failed-title">
+      <div class="frame"><div class="content">
+        <h2 id="delete-failed-title">Stack Deletion</h2>
+        <p>We can't automatically delete a non-empty S3 bucket.</p>
+        <img src="images/delete-stack/delete-failed.png" alt="Stack deletion failed because the bucket is not empty">
+        <div class="captions"><p class="fragment">Continue by emptying the bucket and deleting again, or retry deletion and accept the option to retain the bucket.</p></div>
+      </div></div>
+    </section>
+    <section class="slide" id="cli-sdk" aria-labelledby="cli-sdk-title">
+      <div class="frame"><div class="content">
+        <h2 id="cli-sdk-title">Alternatives to the Console</h2>
+        <h3>AWS CLI <a href="http://docs.aws.amazon.com/cli/latest/reference/cloudformation/" target="_blank" rel="noopener noreferrer">(documentation)</a></h3>
+        <pre><code class="language-bash">aws cloudformation create-stack --stack-name demo-stack --template-url ... --parameters ...</code></pre>
+        <h3>AWS SDKs</h3>
+        <p><a href="https://aws.amazon.com/tools/" target="_blank" rel="noopener noreferrer">12 SDKs</a> at time of writing</p>
+        <h3>Integrations</h3>
+        <p>Terraform <a href="https://www.terraform.io/docs/providers/aws/r/cloudformation_stack.html" target="_blank" rel="noopener noreferrer">resource</a></p>
+        <div class="captions">
+          <p class="fragment">CloudFormation functionality is available through the console, CLI and SDKs.</p>
+          <p class="fragment">Use the CLI and SDKs to integrate with other tooling, or existing integrations such as Terraform.</p>
+        </div>
+      </div></div>
+    </section>
+    <section class="slide" id="parameter-references" aria-labelledby="parameter-references-title">
+      <div class="frame"><div class="content">
+        <h2 id="parameter-references-title">Cross-References</h2>
+        <p>Refer to parameters, as in tagged bucket example</p>
+        <pre><code class="language-yaml">Parameters:
+  Purpose: &lt;----------------------- parameter logical name
+    Type: String
+
+Resources:
+  MyS3Bucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      Tags:
+        - Key: StackPurpose
+          Value: !Ref Purpose &lt;---- cross-reference
+</code></pre>
+        <div class="captions">
+          <p class="fragment">Keys in the template map are referred to as logical names.</p>
+          <p class="fragment"><code>!Ref</code> takes a logical name and substitutes the referenced value.</p>
+        </div>
+      </div></div>
+    </section>
+    <section class="slide" id="resource-references" aria-labelledby="resource-references-title">
+      <div class="frame"><div class="content">
+        <h2 id="resource-references-title">Cross-References</h2>
+        <p>Refer to other resources</p>
+        <pre><code class="language-yaml">Resources:
+  MyS3Bucket: &lt;------------------------ logical name
+    Type: AWS::S3::Bucket
+
+  MyLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+     LogGroupName: !Ref MyS3Bucket &lt;--- provisioned bucket name
+</code></pre>
+        <div class="captions"><p class="fragment">The value returned by a resource reference varies by resource type: check its documentation.</p></div>
+      </div></div>
+    </section>
+    <section class="slide" id="intrinsic-functions" aria-labelledby="intrinsic-functions-title">
+      <div class="frame"><div class="content">
+        <h2 id="intrinsic-functions-title">Intrinsic Functions</h2>
+        <p>Compute values at deployment-time, like string joins</p>
+        <pre><code class="language-yaml">Resources:
+  MyS3Bucket:
+    Type: AWS::S3::Bucket
+
+  MyLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+     LogGroupName: !Join ["-", [!Ref MyS3Bucket, logs]]</code></pre>
+        <p>See also <a href="http://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/intrinsic-function-reference.html" target="_blank" rel="noopener noreferrer">Split, Sub, GetAtt, etc.</a></p>
+        <div class="captions"><p class="fragment">The join must happen at deployment time because it uses values that do not exist until the stack is being constructed.</p></div>
+      </div></div>
+    </section>
+    <section class="slide" id="pseudo-parameters" aria-labelledby="pseudo-parameters-title">
+      <div class="frame"><div class="content">
+        <h2 id="pseudo-parameters-title">Pseudo-Parameters</h2>
+        <p>Values that provided by context, used with <code>!Ref</code></p>
+        <pre><code class="language-yaml">!Ref "AWS::Region"     &lt;-- region stack is deployed in
+!Ref "AWS::StackName"  &lt;-- name of stack being deployed</code></pre>
+        <p>...plus <a href="http://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/pseudo-parameter-reference.html" target="_blank" rel="noopener noreferrer">a few others</a>.</p>
+        <div class="captions"><p class="fragment">Context values can help construct ARNs or define default values.</p></div>
+      </div></div>
+    </section>
+    <section class="slide" id="nested-resources" aria-labelledby="nested-resources-title">
+      <div class="frame"><div class="content">
+        <h2 id="nested-resources-title">Nested Stacks</h2>
+        <p>CloudFormation's way of reusing and composing stacks</p>
+        <img src="images/minibricks/pile.jpg" alt="Pile of individual building bricks">
+        <p>AWS Resources...</p>
+        <div class="captions"><p class="fragment">The bricks represent standard AWS resources such as S3 buckets, DynamoDB tables and Elastic Beanstalk applications.</p></div>
+      </div></div>
+    </section>
+    <section class="slide" id="nested-assembly" aria-labelledby="nested-assembly-title">
+      <div class="frame"><div class="content">
+        <h2 id="nested-assembly-title">Nested Stacks</h2>
+        <p>CloudFormation's way of reusing and composing stacks</p>
+        <img src="images/minibricks/part.jpg" alt="Building bricks assembled into a component">
+        <p>...assembled into a stack...</p>
+        <div class="captions">
+          <p class="fragment">Stacks represent something higher-level; you choose what that is.</p>
+          <p class="fragment">Examples might be a message deduplicator, a website or a customer data store.</p>
+        </div>
+      </div></div>
+    </section>
+    <section class="slide" id="nested-result" aria-labelledby="nested-result-title">
+      <div class="frame"><div class="content">
+        <h2 id="nested-result-title">Nested Stacks</h2>
+        <p>CloudFormation's way of reusing and composing stacks</p>
+        <img src="images/minibricks/r2d2.jpg" alt="Completed R2-D2 model built from bricks">
+        <p>...makes stuff you want</p>
+        <div class="captions"><p class="fragment">Composing components produces something valuable.</p></div>
+      </div></div>
+    </section>
+    <section class="slide" id="nested-template" aria-labelledby="nested-template-title">
+      <div class="frame"><div class="content">
+        <h2 id="nested-template-title">Reusing our Bucket Stack</h2>
+        <p>Our S3 stack can be nested without modification...</p>
+        <pre><code class="language-yaml">Resources:
+  FirstBucketStack:
+    Type: AWS::CloudFormation::Stack
+    Properties:
+      TemplateURL: https://s3.../01-parameterless-s3-bucket.yaml
+
+  SecondBucketStack:
+    Type: AWS::CloudFormation::Stack
+    Properties:
+      TemplateURL: https://s3.../01-parameterless-s3-bucket.yaml</code></pre>
+        <div class="captions"><p class="fragment">This template contains two nested stacks using the earlier bucket template. Replace the abbreviated URLs with uploaded template locations; see the <a href="examples/03-nested-stacks.yaml">example</a>.</p></div>
+      </div></div>
+    </section>
+    <section class="slide" id="nested-diagram" aria-labelledby="nested-diagram-title">
+      <div class="frame"><div class="content">
+        <h2 id="nested-diagram-title">Reusing our Bucket Stack</h2>
+        <p>Our S3 stack can be nested without modification...</p>
+        <img src="images/nested-stacks/nested-stack-01.png" alt="Parent template with FirstBucketStack and SecondBucketStack definitions">
+        <div class="captions"><p class="fragment">Notice the logical names and stack definitions.</p></div>
+      </div></div>
+    </section>
+    <section class="slide" id="nested-create-1" aria-labelledby="nested-create-1-title">
+      <div class="frame"><div class="content">
+        <h2 id="nested-create-1-title">Creating a Nested Stack</h2>
+        <img src="images/nested-stacks/01-nested-stack-create-cropped.png" alt="Nested stack creation: parent stack starts">
+        <div class="captions"><p class="fragment">The top-level stack is being created.</p></div>
+      </div></div>
+    </section>
+    <section class="slide" id="nested-create-2" aria-labelledby="nested-create-2-title">
+      <div class="frame"><div class="content">
+        <h2 id="nested-create-2-title">Creating a Nested Stack</h2>
+        <img src="images/nested-stacks/02-nested-stack-create-cropped.png" alt="Nested stack creation: child stacks start">
+        <div class="captions"><p class="fragment">CloudFormation sees the two nested stacks and starts creating them.</p></div>
+      </div></div>
+    </section>
+    <section class="slide" id="nested-create-3" aria-labelledby="nested-create-3-title">
+      <div class="frame"><div class="content">
+        <h2 id="nested-create-3-title">Creating a Nested Stack</h2>
+        <img src="images/nested-stacks/03-nested-stack-create-cropped.png" alt="Nested stack creation: children complete">
+        <div class="captions"><p class="fragment">The nested stacks are created; the top-level stack has not yet been updated.</p></div>
+      </div></div>
+    </section>
+    <section class="slide" id="nested-create-4" aria-labelledby="nested-create-4-title">
+      <div class="frame"><div class="content">
+        <h2 id="nested-create-4-title">Creating a Nested Stack</h2>
+        <img src="images/nested-stacks/04-nested-stack-create-cropped.png" alt="Nested stack creation: parent completes">
+        <div class="captions"><p class="fragment">All resources have been created and the top-level stack is updated.</p></div>
+      </div></div>
+    </section>
+    <section class="slide" id="nested-names" aria-labelledby="nested-names-title">
+      <div class="frame"><div class="content">
+        <h2 id="nested-names-title">Nested Stack Usability Tip</h2>
+        <p>Generated names are prefixed with stack context</p>
+        <img src="images/nested-stacks/final-s3-buckets.png" alt="Generated S3 bucket names include parent and nested stack context">
+        <p><code>{stack}-{logical}-{rand}-{logical}-{rand}</code></p>
+      </div></div>
+    </section>
+    <section class="slide" id="nested-messaging" aria-labelledby="nested-messaging-title">
+      <div class="frame"><div class="content">
+        <h2 id="nested-messaging-title">How CloudFormation Works</h2>
+        <p>Nested stacks show how CloudFormation works</p>
+        <img src="images/nested-stacks/create-messaging.dot.svg" alt="Create request and response messages through nested stacks">
+        <div class="captions">
+          <p class="fragment">Messages and responses flow asynchronously from parent to child and back again.</p>
+          <p class="fragment">Update-stack and delete-stack work the same way.</p>
+        </div>
+      </div></div>
+    </section>
+    <section class="slide" id="nested-performance" aria-labelledby="nested-performance-title">
+      <div class="frame"><div class="content">
+        <h2 id="nested-performance-title">Nested Stack Performance Tip</h2>
+        <p>Prefer wide and shallow, not narrow and deep!</p>
+        <div class="columns">
+          <figure><img src="images/nested-stacks/shallow.dot.svg" alt="Wide, shallow stack dependency tree"><figcaption>Wide and shallow</figcaption></figure>
+          <figure><img src="images/nested-stacks/deep.dot.svg" alt="Narrow, deep stack dependency tree"><figcaption>Narrow and deep</figcaption></figure>
+        </div>
+        <div class="captions">
+          <p class="fragment">Deeply nested resources take longer to update than shallowly nested ones. Messages to sub-resources of a single resource can be sent in parallel.</p>
+          <p class="fragment">Nested stack structure, cross-references and explicit DependsOn settings affect the messaging pattern.</p>
+        </div>
+      </div></div>
+    </section>
+    <section class="slide" id="nested-outputs" aria-labelledby="nested-outputs-title">
+      <div class="frame"><div class="content">
+        <h2 id="nested-outputs-title">Nested Stacks</h2>
+        <p>How to reference something in a nested stack?</p>
+        <p>Step 1: Define the value as an output</p>
+        <pre><code class="language-yaml">Resources:
+  ImageBucket: ...
+
+Outputs:
+  BucketName:
+    Description: User upload image bucket
+    Value: !Ref ImageBucket</code></pre>
+      </div></div>
+    </section>
+    <section class="slide" id="nested-output-reference" aria-labelledby="nested-output-reference-title">
+      <div class="frame"><div class="content">
+        <h2 id="nested-output-reference-title">Nested Stacks</h2>
+        <p>How to reference something in a nested stack?</p>
+        <p>Step 2: Ref the value from the parent template</p>
+        <pre><code class="language-yaml">Resources:
+  ImageBucketStack: ...
+
+  Thumbnailer:
+    Type: ...
+    Properties:
+      BucketName: !GetAtt ImageBucketStack.Outputs.BucketName</code></pre>
+      </div></div>
+    </section>
+    <section class="slide" id="cross-stack-references" aria-labelledby="cross-stack-references-title">
+      <div class="frame"><div class="content">
+        <h2 id="cross-stack-references-title">Cross-Stack References</h2>
+        <p>Export an output value from one stack</p>
+        <pre><code class="language-yaml">Outputs:
+  BucketName:
+    Value: !Ref ImageBucket
+    Export:
+      Name: !Sub "${AWS::StackName}-BucketName"</code></pre>
+        <p>Import it into another with <code>Fn::ImportValue</code></p>
+        <pre><code class="language-yaml">Parameters:
+  ImageBucketStackName:...
+
+Resources:
+  MyResource:
+    Thumbnailer
+      "Fn::ImportValue":
+        !Sub "${ImageBucketStackName}-BucketName"</code></pre>
+        <div class="captions">
+          <p class="fragment">You cannot combine sequential short-form calls such as <code>!ImportValue !Sub</code>. This is an abbreviated illustration, not a complete template.</p>
+          <p class="fragment">Avoid unnecessarily tying stack lifecycles together. Consider what defines your environment and which approach is easier to reason about.</p>
+        </div>
+      </div></div>
+    </section>
+    <section class="slide" id="cross-stack-changes" aria-labelledby="cross-stack-changes-title">
+      <div class="frame"><div class="content">
+        <h2 id="cross-stack-changes-title">Cross-Stack References</h2>
+        <figure><img src="images/nested-stacks/cross-stack-refs-explain.dot.svg" alt="Cross-stack references constrain changes to exported values"><figcaption>Cross-Stack References and Changes</figcaption></figure>
+        <div class="captions"><p class="fragment">Cross-stack exports cannot be updated while another stack imports them.</p></div>
+      </div></div>
+    </section>
+    <section class="slide" id="cross-stack-vs-nested" aria-labelledby="cross-stack-vs-nested-title">
+      <div class="frame"><div class="content">
+        <h2 id="cross-stack-vs-nested-title">Cross-Stack or Nested?</h2>
+        <div class="columns">
+          <figure><img src="images/nested-stacks/nested-stacks.dot.svg" alt="Nested Stack Change Flow"><figcaption>Nested Stack Workflow</figcaption></figure>
+          <figure><img src="images/nested-stacks/cross-stack-refs.dot.svg" alt="Cross-Stack References Change Flow"><figcaption>Cross-Stack Workflow</figcaption></figure>
+        </div>
+        <div class="captions">
+          <p class="fragment">Nested stacks give you a template that controls the overall structure.</p>
+          <p class="fragment">Cross-stack references do not, leaving freedom to define other change flows.</p>
+        </div>
+      </div></div>
+    </section>
+    <section class="slide" id="nested-problems" aria-labelledby="nested-problems-title">
+      <div class="frame"><div class="content">
+        <h2 id="nested-problems-title">Nested Stack Problems</h2>
+        <ul>
+          <li>Opaque to:<ul><li>CloudFormation Designer</li><li>CloudFormation Console</li><li>Change Sets</li></ul></li>
+          <li>Unstructured parameters could be limiting</li><li>No libraries or dependency management for templates</li><li>Can't be packaged with the code they need</li>
+        </ul>
+        <div class="captions">
+          <p class="fragment">In the original talk, Designer could not drill into nested stacks or reflect their parameters and outputs; the console lacked folding and dependency graphs.</p>
+          <p class="fragment">Change sets did not drill into nested stacks, so changes appeared as "modify everything". These are historical limitations.</p>
+          <p class="fragment">For a reusable message deduplicator with a Lambda function, different uses needed different configuration. A nested stack's predetermined parameter structure limited that design.</p>
+        </div>
+      </div></div>
+    </section>
+    <section class="slide" id="designer" aria-labelledby="designer-title">
+      <div class="frame"><div class="content">
+        <h2 id="designer-title">CloudFormation Designer</h2>
+        <p>A boxes-and-arrows UI to draw or render a CloudFormation template</p>
+        <p>I would show you, but it doesn't work with YAML templates.</p>
+        <p>Verges on useless because of its limitations.</p>
+        <p class="historical">This is the speaker's assessment at the time of the original talk, not a current feature assessment.</p>
+      </div></div>
+    </section>
+    <section class="slide" id="change-sets-good" aria-labelledby="change-sets-good-title">
+      <div class="frame"><div class="content">
+        <h2 id="change-sets-good-title">Change Sets</h2>
+        <p>Announced last year, see what an update will do</p>
+        <img src="images/change-sets/change-set-good.png" alt="Change set showing adds and removes">
+        <p>Save the change set to be applied later. Awesome?</p>
+        <div class="captions"><p class="fragment">Compare this preview with Terraform's execution-plan functionality.</p></div>
+      </div></div>
+    </section>
+    <section class="slide" id="change-sets-bad" aria-labelledby="change-sets-bad-title">
+      <div class="frame"><div class="content">
+        <h2 id="change-sets-bad-title">Change Sets</h2>
+        <p>Unfortunately, when you start using Nested Stacks...</p>
+        <img src="images/change-sets/change-set-bad.png" alt="Historical change set showing nested stacks as modifications">
+        <p>...many of your changes look like this.</p>
+        <div class="captions"><p class="fragment">At the time, "modify all the things" made it hard to tell what would change, limiting an otherwise useful feature.</p></div>
+      </div></div>
+    </section>
+    <section class="slide" id="custom-resources" aria-labelledby="custom-resources-title">
+      <div class="frame"><div class="content">
+        <h2 id="custom-resources-title">Custom Resources</h2>
+        <p>Provision all the unsupported things!</p>
+      </div></div>
+    </section>
+    <section class="slide" id="custom-resources-why" aria-labelledby="custom-resources-why-title">
+      <div class="frame"><div class="content">
+        <h2 id="custom-resources-why-title">Custom Resources</h2>
+        <p>Provision all the unsupported things!</p><p>for example...</p>
+        <ul><li><code>Custom::SalesforceSandbox</code></li><li><code>Custom::PingdomPing</code></li><li><code>Custom::SlackNotifier</code></li><li><code>Custom::BleedingEdgeAwsThing</code></li><li><code>Custom::DatabaseMigration</code></li></ul>
+        <div class="captions">
+          <p class="fragment">Custom resources can provision unsupported things: SaaS such as Salesforce sandboxes, new AWS services awaiting native support, or your own infrastructure such as database migrations during deployment.</p>
+          <p class="fragment"><code>Custom::DatabaseSchema</code> might be a better name than <code>Custom::DatabaseMigration</code> for the desired state.</p>
+        </div>
+      </div></div>
+    </section>
+    <section class="slide" id="custom-messaging" aria-labelledby="custom-messaging-title">
+      <div class="frame"><div class="content">
+        <h2 id="custom-messaging-title">Custom Resources</h2>
+        <p>Handle create, update and delete messages</p>
+        <img src="images/custom-resources/custom-resources-messaging.dot.svg" alt="Custom resource messaging">
+        <div class="captions"><p class="fragment">CloudFormation messages include a pre-signed S3 URL for the result.</p></div>
+      </div></div>
+    </section>
+    <section class="slide" id="custom-replacement" aria-labelledby="custom-replacement-title">
+      <div class="frame"><div class="content">
+        <h2 id="custom-replacement-title">Custom Resources</h2>
+        <p>Updates may "replace" resources!</p>
+        <img src="images/custom-resources/custom-resources-messaging-replacement.svg" alt="Custom resource replacement: create a new resource, then delete the old one">
+        <p>Replace = create new then delete old</p>
+        <div class="captions">
+          <p class="fragment">Imagine that our Pingdom Ping cannot be modified and must be replaced. Normal resources can also require replacement: create a new resource, then delete the old one.</p>
+          <p class="fragment">Custom names can cause problems because another resource often cannot be created with the same name.</p>
+          <p class="fragment">Changing the logical resource ID in a template forces an effective replacement.</p>
+        </div>
+      </div></div>
+    </section>
+    <section class="slide" id="custom-example" aria-labelledby="custom-example-title">
+      <div class="frame"><div class="content">
+        <h2 id="custom-example-title">Custom Resources</h2><p>Example:</p>
+        <pre><code class="language-yaml">AppHealthcheck:
+  Type: Custom::PingdomPing
+  Properties:
+    ServiceToken: !GetAtt PingdomPingCustomResource.Arn
+    PingTargetUrl: !GetAtt AppUrl</code></pre>
+        <div class="captions">
+          <p class="fragment">The type can be <code>AWS::CloudFormation::CustomResource</code> or <code>Custom::WhateverYouWant</code>; the latter is more descriptive in CLI, SDK and console output.</p>
+          <p class="fragment">In this Lambda-based example, ServiceToken is the function ARN that processes CloudFormation messages. Other properties are passed to that function as parameters.</p>
+        </div>
+      </div></div>
+    </section>
+    <section class="slide" id="custom-tips" aria-labelledby="custom-tips-title">
+      <div class="frame"><div class="content">
+        <h2 id="custom-tips-title">Custom Resources</h2><p>Some tips...</p>
+        <ul><li>Use standard resources where you can</li><li>Use libs to help write custom resources</li><li>Ensure S3 access in private subnets</li><li>Think about how to manage your custom resources</li><li>Implement with AWS Lambda, not SNS + EC2</li><li>Think idempotently and defensively</li><li>Be aware of PhysicalResourceId and "replacement" on update</li></ul>
+        <div class="captions">
+          <p class="fragment">Standard resources are battle-tested, though bugs can still occur. Incorrect responses or missing S3 access can leave you waiting a long time for a timeout.</p>
+          <p class="fragment">Custom resource implementations must exist before use, even though they are not explicit dependencies. Lambda is simpler than the older SNS + EC2 approach.</p>
+          <p class="fragment">Assume at-least-once invocation and plan error handling. Returning a different PhysicalResourceId on update triggers deletion of the old physical resource.</p>
+          <p class="fragment">At the time of the talk, replacement behaviour was documented only in the <a href="http://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/template-custom-resources-sns.html">SNS custom-resource documentation</a>.</p>
+        </div>
+      </div></div>
+    </section>
+    <section class="slide" id="error-handling" aria-labelledby="error-handling-title">
+      <div class="frame"><div class="content">
+        <h2 id="error-handling-title">Error Handling</h2>
+        <p>CloudFormation will attempt to rollback on error</p>
+        <p><code>Rollback Failed</code> state could occur if:</p>
+        <ul><li>resource were changed outside of CloudFormation</li><li>IAM permissions prevent the rollback action</li><li>Limits prevent rollback</li><li>and many other reasons</li></ul>
+        <p>Rare, if disciplined!</p>
+        <div class="captions"><p class="fragment">Consult AWS documentation or support when you encounter a rollback failure.</p></div>
+      </div></div>
+    </section>
+    <section class="slide" id="workflow" aria-labelledby="workflow-title">
+      <div class="frame"><div class="content">
+        <h2 id="workflow-title">CloudFormation Workflow</h2>
+        <div class="captions"><p class="fragment">The team's infrastructure-as-code workflow evolved from a few shell scripts to 135 CloudFormation stacks per environment.</p></div>
+      </div></div>
+    </section>
+    <section class="slide" id="original-workflow" aria-labelledby="original-workflow-title">
+      <div class="frame"><div class="content">
+        <h2 id="original-workflow-title">Our Original Workflow</h2>
+        <ul><li>One big git repository</li><li>Several deployment shell scripts</li></ul>
+        <div class="captions"><p class="fragment">The team had never tried to create a new environment in a fresh AWS account.</p></div>
+      </div></div>
+    </section>
+    <section class="slide" id="current-workflow" aria-labelledby="current-workflow-title">
+      <div class="frame"><div class="content">
+        <h2 id="current-workflow-title">Our Current Workflow</h2>
+        <ul><li>~50 small "component" repos</li><li>Original repo is still there</li><li>CloudFormation everywhere</li></ul>
+        <img src="images/cd-workflow/cd-workflow.dot.svg" alt="Components compose into an environment template that is deployed to multiple environments on demand">
+        <div class="captions">
+          <p class="fragment">At the time, breaking down the original repository was still in progress. Prior CloudFormation experience made it more attractive than maintaining the shell scripts, which turned out to be missing many steps.</p>
+          <p class="fragment">The team ran four environments across two AWS accounts, with easy, reliable creation of new environments. Deployment steps remained somewhat manual.</p>
+        </div>
+      </div></div>
+    </section>
+    <section class="slide" id="codepipeline" aria-labelledby="codepipeline-title">
+      <div class="frame"><div class="content">
+        <h2 id="codepipeline-title">The Future... CodePipeline?</h2>
+        <p>AWS CodePipeline supports CloudFormation artifacts as of Nov 2016!</p>
+        <ul><li>Automated pipeline through deployment "stages"</li><li>IAM integration</li><li>"Release Change" functionality</li></ul>
+        <div class="captions"><p class="fragment">The speaker discovered this support while preparing the talk; it looked promising for a more automated, controlled deployment process.</p></div>
+      </div></div>
+    </section>
+    <section class="slide" id="codepipeline-example" aria-labelledby="codepipeline-example-title">
+      <div class="frame"><div class="content">
+        <h2 id="codepipeline-example-title">CodePipeline Example</h2>
+        <img src="images/cd-workflow/codepipeline.png" alt="Example CodePipeline pipeline">
+        <div class="captions"><p class="fragment">This example took only an hour from discovering the service, suggesting it was easy to get started.</p></div>
+      </div></div>
+    </section>
+    <section class="slide" id="sam" aria-labelledby="sam-title">
+      <div class="frame"><div class="content">
+        <h2 id="sam-title">Serverless Application Model</h2>
+        <p>Simplified spec and deployment support for AWS Lambda-based applications:</p>
+        <ul><li>API Gateway</li><li>DynamoDB</li><li>Lambda Functions</li><li>Event triggers</li></ul>
+        <p>But doesn't work as a CloudFormation Nested Stack!</p>
+        <div class="captions"><p class="fragment">SAM cut down boilerplate for supported services. The nested-stack limitation shown here is a historical claim from the original talk.</p></div>
+      </div></div>
+    </section>
+    <section class="slide" id="service-catalog" aria-labelledby="service-catalog-title">
+      <div class="frame"><div class="content">
+        <h2 id="service-catalog-title">Service Catalog</h2>
+        <p>Create "Portfolios" of "Products"</p>
+        <p>Lets you pack up CloudFormation templates so that IAM users can have push-button launch.</p>
+        <p>Blog posts suggest it's aimed more at larger enterprises</p>
+        <div class="captions"><p class="fragment">Defining a template as a product offers interesting possibilities. Consider whether Export/ImportValue could help your design.</p></div>
+      </div></div>
+    </section>
+    <section class="slide" id="general-tips" aria-labelledby="general-tips-title">
+      <div class="frame"><div class="content">
+        <h2 id="general-tips-title">General Tips</h2>
+        <ul><li>Introduce CloudFormation as early as possible</li><li>Don't update CloudFormation-managed resources yourself</li><li>Have at least one test environment and test EVERYTHING</li><li>Integrate your infra code with your CI/CD pipeline</li><li>Keep infra code with the code it provisions</li><li>Organise your templates to group things that change together</li><li>Use multiple AWS accounts, one per "environment"</li></ul>
+        <div class="captions">
+          <p class="fragment">It is easier to start while there is less infrastructure to manage. Although some properties such as DynamoDB capacity can be changed directly for experiments, use pipelines and CloudFormation for disciplined updates and avoid drift.</p>
+          <p class="fragment">Infrastructure and application code are coupled and change together. Keep templates in version control and test deployment changes.</p>
+          <p class="fragment">The talk recommends AWS accounts as infrastructure boundaries for resources, billing and limits. Accounts themselves do not cost anything; provisioned resources can. CloudFormation helps maintain equivalent infrastructure across accounts.</p>
+        </div>
+      </div></div>
+    </section>
+    <section class="slide" id="more-tips" aria-labelledby="more-tips-title">
+      <div class="frame"><div class="content">
+        <h2 id="more-tips-title">General Tips</h2>
+        <ul><li>Consider both Nested Stacks and Cross-Stack References</li><li>Be aware of how CloudFormation works</li><li>Use Custom Resources to provision custom things</li><li>Consider Terraform and other options for non-AWS resources</li></ul>
+        <div class="captions">
+          <p class="fragment">Nested stacks and cross-stack references have different trade-offs; choose based on how you work and organise the team.</p>
+          <p class="fragment">Understanding nested-stack messaging and replacement updates helps avoid delays and problems. Use custom resources judiciously and carefully.</p>
+          <p class="fragment">For non-AWS environments, consider other tools as alternatives or in a hybrid approach.</p>
+        </div>
+      </div></div>
+    </section>
+    <section class="slide" id="terraform" aria-labelledby="terraform-title">
+      <div class="frame"><div class="content">
+        <h2 id="terraform-title">CloudFormation vs. Terraform</h2>
+        <table>
+          <caption>Historical comparison from the original talk: Y = yes, n = no, ~ = partial.</caption>
+          <thead><tr><th scope="col">Feature</th><th scope="col">CloudFormation</th><th scope="col">Terraform</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Rollback on Error</th><td>Y</td><td>n</td></tr>
+            <tr><th scope="row">Cross-Provider</th><td>n</td><td>Y</td></tr>
+            <tr><th scope="row">Execution Plan</th><td>~</td><td>Y</td></tr>
+            <tr><th scope="row">Managed State</th><td>Y</td><td>n</td></tr>
+            <tr><th scope="row">IAM Integration</th><td>Y</td><td>n</td></tr>
+            <tr><th scope="row">Open Source</th><td>n</td><td>Y</td></tr>
+          </tbody>
+        </table>
+        <div class="captions">
+          <p class="fragment">Terraform may support new AWS features first; compare the quality of support when a feature reaches CloudFormation.</p>
+          <p class="fragment">Cross-provider support can be useful, but separate templates and provider-specific features still limit portability. This table is not a current product comparison.</p>
+        </div>
+      </div></div>
+    </section>
+    <section class="slide" id="questions" aria-labelledby="questions-title">
+      <div class="frame"><div class="content">
+        <h2 id="questions-title">Questions?</h2>
+        <p>For self-guided review: how would you split your infrastructure into stacks, and what would happen if a resource update required replacement?</p>
+      </div></div>
+    </section>
+    <section class="slide" id="resources-aws" aria-labelledby="resources-aws-title">
+      <div class="frame"><div class="content">
+        <h2 id="resources-aws-title">Resources</h2><h3>AWS Documentation</h3>
+        <ul>
+          <li><a href="https://aws.amazon.com/cloudformation/getting-started/">AWS CloudFormation Getting Started</a></li>
+          <li><a href="http://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/Welcome.html">AWS CloudFormation User Guide</a></li>
+          <li><a href="http://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/best-practices.html">AWS CloudFormation Best Practices</a></li>
+        </ul>
+      </div></div>
+    </section>
+    <section class="slide" id="resources-others" aria-labelledby="resources-others-title">
+      <div class="frame"><div class="content">
+        <h2 id="resources-others-title">Other Resources</h2>
+        <ul>
+          <li><a href="http://infrastructure-as-code.com/">Infrastructure as Code - Kief Morris</a></li>
+          <li><a href="https://github.com/widdix/aws-cf-templates">Github widdix/aws-cf-templates at al.</a></li>
+          <li>Online AWS Cert Training (eg. PluralSight, LinuxAcademy)</li>
+        </ul>
+      </div></div>
+    </section>
+    <section class="slide" id="credits" aria-labelledby="credits-title">
+      <div class="frame"><div class="content">
+        <h2 id="credits-title">Thanks!</h2>
+        <ul>
+          <li>Thanks for coming!</li><li>Thanks to Sheffield DevOps for hosting!</li>
+          <li>Cover Image credit: By Swandau (Own work) [<a href="http://creativecommons.org/licenses/by-sa/3.0">CC BY-SA 3.0</a>], via Wikimedia Commons</li>
+        </ul>
+        <p><a href="https://www.skybetcareers.com/">Sky Betting and Gaming is hiring!</a></p>
+      </div></div>
+    </section>
+  </main>
+  <nav class="navigation" aria-label="Slide navigation" hidden>
+    <button id="previous" type="button" aria-label="Previous fragment or slide">Previous</button>
+    <span id="counter" role="status" aria-live="polite" aria-atomic="true"></span>
+    <button id="next" type="button" aria-label="Next fragment or slide">Next</button>
+  </nav>
+</body>
+</html>
